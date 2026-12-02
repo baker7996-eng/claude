@@ -19,6 +19,13 @@ const POST_WRITEUPS = process.env.POST_WRITEUPS !== "off";
 const WRITEUP_CHECK_MS = 15 * 60 * 1000;
 const PER_PERSON_COOLDOWN_MS = 20 * 1000;
 const STATE_FILE = "state.json";
+// "own": the bot is linked to the owner's own WhatsApp (no spare number). Its messages
+// then come from the owner's account, so they carry a label and only "@claude" triggers it.
+const OWN_NUMBER = process.env.BOT_MODE === "own";
+const OWNER_NAME = process.env.OWNER_NAME ?? "Ed";
+const LABEL = OWN_NUMBER ? "🤖 *Claude:* " : "";
+// Phone number (international, digits only) to log in with a pairing code instead of a QR code.
+const PAIR_PHONE = (process.env.PAIR_PHONE ?? "").replace(/\D/g, "");
 
 // --- small persisted state: which write-ups were posted, today's reply count ---
 interface State {
@@ -37,6 +44,7 @@ const state = loadState();
 const saveState = () => writeFileSync(STATE_FILE, JSON.stringify(state, null, 2));
 
 let sock: WASocket;
+let pairingRequested = false;
 let groupJid: string | null = null;
 const recent: ChatLine[] = []; // last few messages in the group, for context
 const lastAsked = new Map<string, number>();
@@ -54,8 +62,14 @@ function textOf(msg: WAMessage): string {
 /** Is this message addressed to the bot: "@claude", an @-mention of the bot, or a reply to the bot? */
 function isForBot(msg: WAMessage, text: string): boolean {
   if (/@claude\b/i.test(text)) return true;
-  const me = [sock.user?.id, sock.user?.lid].filter(Boolean) as string[];
   const ctx = msg.message?.extendedTextMessage?.contextInfo;
+  if (OWN_NUMBER) {
+    // Mentions of this account mean the owner, so only replies to a labelled bot message count.
+    const quoted = ctx?.quotedMessage;
+    const quotedText = quoted?.conversation ?? quoted?.extendedTextMessage?.text ?? "";
+    return quotedText.startsWith(LABEL.trim());
+  }
+  const me = [sock.user?.id, sock.user?.lid].filter(Boolean) as string[];
   const mentioned = ctx?.mentionedJid ?? [];
   if (mentioned.some((j) => me.some((m) => areJidsSameUser(j, m)))) return true;
   return !!ctx?.participant && me.some((m) => areJidsSameUser(ctx.participant!, m));
@@ -80,9 +94,10 @@ async function handleMessage(msg: WAMessage) {
   if (!groupJid || msg.key.remoteJid !== groupJid) return;
   const text = textOf(msg);
   if (!text) return;
-  const name = msg.pushName || "Someone";
-  if (msg.key.fromMe) {
-    remember({ name: "Claude", text, fromBot: true });
+  const name = msg.key.fromMe ? OWNER_NAME : msg.pushName || "Someone";
+  // The bot's own messages: everything from this account on a spare number; labelled ones on the owner's.
+  if (msg.key.fromMe && (!OWN_NUMBER || text.startsWith(LABEL.trim()))) {
+    remember({ name: "Claude", text: text.replace(LABEL.trim(), "").trim(), fromBot: true });
     return;
   }
   const forBot = isForBot(msg, text);
@@ -101,14 +116,14 @@ async function handleMessage(msg: WAMessage) {
     if (state.repliesToday === DAILY_LIMIT) {
       state.repliesToday++;
       saveState();
-      await sock.sendMessage(groupJid, { text: "That's my lot for today, lads. Back tomorrow." }, { quoted: msg });
+      await sock.sendMessage(groupJid, { text: LABEL + "That's my lot for today, lads. Back tomorrow." }, { quoted: msg });
     }
     return;
   }
 
   const facts = await leagueFacts();
   if (!facts) {
-    await sock.sendMessage(groupJid, { text: "Can't reach the league app right now. Try me again in a bit." }, { quoted: msg });
+    await sock.sendMessage(groupJid, { text: LABEL + "Can't reach the league app right now. Try me again in a bit." }, { quoted: msg });
     return;
   }
   try {
@@ -118,7 +133,7 @@ async function handleMessage(msg: WAMessage) {
     const reply = result.text ?? "I'm going to sit that one out.";
     state.repliesToday++;
     saveState();
-    await sock.sendMessage(groupJid, { text: reply }, { quoted: msg });
+    await sock.sendMessage(groupJid, { text: LABEL + reply }, { quoted: msg });
     if (result.text !== null) {
       const u = result.usage;
       console.log(
@@ -130,7 +145,7 @@ async function handleMessage(msg: WAMessage) {
     }
   } catch (err) {
     console.error("Claude request failed:", err);
-    await sock.sendMessage(groupJid, { text: "Something went wrong my end. Try again shortly." }, { quoted: msg });
+    await sock.sendMessage(groupJid, { text: LABEL + "Something went wrong my end. Try again shortly." }, { quoted: msg });
   }
 }
 
@@ -148,7 +163,7 @@ async function checkWriteups() {
   for (const w of [...writeups].reverse()) {
     if (state.postedSlugs.includes(w.slug)) continue;
     const link = `\n\nRead it on the app: ${appUrl}/writeups/${w.slug}`;
-    await sock.sendMessage(groupJid, { text: toWhatsApp(w.markdown) + link });
+    await sock.sendMessage(groupJid, { text: (OWN_NUMBER ? "🤖 " : "") + toWhatsApp(w.markdown) + link });
     state.postedSlugs.push(w.slug);
     saveState();
     console.log(`Posted ${w.slug} to the group.`);
@@ -162,7 +177,13 @@ async function start() {
   sock.ev.on("creds.update", saveCreds);
 
   sock.ev.on("connection.update", async ({ connection, lastDisconnect, qr }) => {
-    if (qr) {
+    if (qr && PAIR_PHONE && !auth.creds.registered) {
+      if (pairingRequested) return; // WhatsApp refreshes the QR every ~20s; one code is enough
+      pairingRequested = true;
+      const code = await sock.requestPairingCode(PAIR_PHONE);
+      console.log(`PAIRING CODE: ${code}`);
+      console.log("On the phone: WhatsApp > Settings > Linked devices > Link a device > Link with phone number instead, then enter the code.");
+    } else if (qr) {
       console.log("Scan this with WhatsApp on the bot's phone: Settings > Linked devices > Link a device.");
       qrcode.generate(qr, { small: true });
     }
