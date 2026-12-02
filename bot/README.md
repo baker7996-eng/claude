@@ -19,6 +19,22 @@ It uses WhatsApp's unofficial WhatsApp Web route (the Baileys library), which is
 against WhatsApp's terms: use a spare number, never your personal one, in case
 WhatsApp bans it.
 
+## The bot's number (no second phone needed)
+
+Free "receive SMS online" numbers don't work: they're public, so anyone could
+take over the account, and WhatsApp blocks most of them. Instead:
+
+1. Order a free pay-as-you-go SIM (receiving texts costs nothing).
+2. Put it in your phone just long enough to receive WhatsApp's verification
+   text (or use a dual-SIM / eSIM slot).
+3. Install the **WhatsApp Business** app (free) on the same phone and register
+   it with the new number. It runs alongside your normal WhatsApp, separately.
+4. Add that number to the group, then link the bot to the WhatsApp Business
+   account with a pairing code (set `PAIR_PHONE` in `.env`).
+
+WhatsApp keeps a linked device logged in only while the phone app is used now
+and then, so keep WhatsApp Business installed and open it occasionally.
+
 ## What you need
 
 - A spare phone number with WhatsApp installed, added to the group.
