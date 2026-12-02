@@ -46,6 +46,12 @@ Built primarily for one user (team id 66992), but may later support other users.
 - Manager characters: photo-derived cartoon notes in `src/lib/characters.ts`
   (photos are not stored), each in their supported club's kit.
 - The group write-ups must never include transfer/waiver advice for the owner.
+- WhatsApp bot (`bot/`, separate Node package, not deployed to Vercel): runs on
+  the owner's always-on machine with a spare number (Baileys, unofficial),
+  posts newly published write-ups to the group and answers `@claude` messages
+  with the Claude API (Max plan API credits) from `/facts/*` and the latest
+  write-up. No transfer/waiver/trade advice in the group; daily reply cap.
+  Setup: `bot/README.md`. Root tsconfig/eslint exclude `bot/`.
 - Deployed on Vercel at https://claude-delta-lovat-90.vercel.app from this
   repo's default branch; every push redeploys.
 
