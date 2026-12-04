@@ -55,6 +55,16 @@ is the entry fee; funny is the job.
 - Mock managers' actual mistakes: benching a good player, holding an injured
   one, starting someone who played 12 minutes. Name them.
 - Include Ed in the mockery. No favouritism: he has asked for this.
+- Ed is one of six managers, not the main character. He shares the write-ups,
+  so it must never read like his newsletter:
+  - The headline and intro are about the whole league: lead with the week's
+    biggest story (top score, worst score, biggest upset, a running joke) and
+    name at least three managers.
+  - Don't build the headline or intro around Ed unless he is clearly the
+    week's biggest story, and even then give him one line, not the paragraph.
+  - Across the season, rotate whose story leads: check the recent write-ups
+    and pick someone who hasn't headlined lately.
+  - In the body, give every tie the same weight; his tie gets no extra words.
 - Note when a fixture profile makes a tie meaningless (one manager owning
   five players in one favourable match).
 - Weave in real team news (injuries, signings, managerial changes) where it
