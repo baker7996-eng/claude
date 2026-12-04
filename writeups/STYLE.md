@@ -22,7 +22,7 @@ with the group: do not drift from it.
 
 British, informal, dry. Written like a football columnist who knows all
 six managers personally and is not afraid of any of them. Confident, funny,
-occasionally savage. Never corporate, never hedging.
+savage when it's earned (reviews especially). Never corporate, never hedging.
 
 ## Funny first
 
@@ -89,6 +89,16 @@ is the entry fee; funny is the job.
 - End on one line of banter, not a summary.
 
 ## Review structure
+
+Reviews are the savage one. The results are in, so there's no excuse:
+- Every tie roasts the loser's worst decision by name and number (the benched
+  14, the starter on 0 minutes, the stack that drew 0-0), and the winner gets
+  a dig too if they won ugly.
+- At least one line per tie should be a proper punchline, not a description.
+- Spread the roasting across all six managers (Ed included, never singled out).
+- Savage about fantasy football only: never about looks, family, health or
+  anything outside the game.
+
 
 - `# No Friends in Fantasy`, then `## Gameweek N — <one-line hook>`
 - One intro paragraph.
